@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+// The application entry point must be the first function defined in the main file.
 void main() {
   runApp(const MotoParFinderApp());
 }
@@ -18,6 +19,29 @@ typedef StateChangeCallback = void Function();
 
 // This will hold the function to call setState in MainScreen
 StateChangeCallback? refreshMainScreen;
+
+// Global list for simulated past orders (Used in BuyerProfileScreen)
+final List<Map<String, String>> globalPastOrders = [
+  {
+    'title': 'High-Performance Brake Pads',
+    'date': '2025-11-20',
+    'status': 'Delivered',
+    'price': '45.00'
+  },
+  {
+    'title': 'Motorcycle Full-Face Helmet',
+    'date': '2025-10-15',
+    'status': 'Delivered',
+    'price': '120.00'
+  },
+  {
+    'title': 'Synthetic Engine Oil 1L',
+    'date': '2025-09-01',
+    'status': 'Delivered',
+    'price': '15.50'
+  },
+];
+
 
 // Helper to add an item to the cart (increments quantity if already exists)
 void addToCart(Map<String, String> item) {
@@ -251,7 +275,6 @@ class _SignUpScreenState extends State<SignUpScreen> {
       "password": password,
       "role": selectedRole,
     };
-
     cartItems.clear();
     wishlistItems.clear();
 
@@ -375,7 +398,6 @@ class MainScreen extends StatefulWidget {
 
 class _MainScreenState extends State<MainScreen> {
   int _selectedIndex = 0;
-
   List<List<Map<String, String>>> orderHistory = [];
 
   void addOrder(List<Map<String, String>> newOrders) {
@@ -391,6 +413,7 @@ class _MainScreenState extends State<MainScreen> {
   final Key ordersKey = const ValueKey('ordersPage');
   final Key wishlistKey = const ValueKey('wishlistPage');
   final Key cartKey = const ValueKey('cartPage');
+  final Key profileKey = const ValueKey('profilePage'); // New Key
 
   late List<Widget> _pages;
 
@@ -403,6 +426,7 @@ class _MainScreenState extends State<MainScreen> {
       OrdersPage(key: ordersKey, orderHistory: orderHistory),
       WishlistPage(key: wishlistKey),
       CartPage(key: cartKey, onCheckoutSuccess: addOrder),
+      BuyerProfileScreen(key: profileKey), // Added Profile Screen
     ];
 
     refreshMainScreen = () {
@@ -423,23 +447,26 @@ class _MainScreenState extends State<MainScreen> {
   void _onNavTap(int index) {
     setState(() {
       _selectedIndex = index;
-
+      // Re-initialize pages to update the list, especially for Profile data
       _pages = [
         HomePage(key: homeKey),
         OrdersPage(key: ordersKey, orderHistory: orderHistory),
         WishlistPage(key: wishlistKey),
         CartPage(key: cartKey, onCheckoutSuccess: addOrder),
+        BuyerProfileScreen(key: profileKey), // Added Profile Screen
       ];
     });
   }
 
   @override
   Widget build(BuildContext context) {
+    // Re-initialize pages here to capture updates in orderHistory, etc.
     _pages = [
       HomePage(key: homeKey),
       OrdersPage(key: ordersKey, orderHistory: orderHistory),
       WishlistPage(key: wishlistKey),
       CartPage(key: cartKey, onCheckoutSuccess: addOrder),
+      BuyerProfileScreen(key: profileKey), // Added Profile Screen
     ];
 
     return Scaffold(
@@ -456,6 +483,7 @@ class _MainScreenState extends State<MainScreen> {
           BottomNavigationBarItem(icon: Icon(Icons.shopping_bag), label: 'Orders'),
           BottomNavigationBarItem(icon: Icon(Icons.favorite_border), label: 'Wishlist'),
           BottomNavigationBarItem(icon: Icon(Icons.shopping_cart), label: 'Cart'),
+          BottomNavigationBarItem(icon: Icon(Icons.person), label: 'Profile'), // New Profile Tab
         ],
       ),
     );
@@ -467,7 +495,6 @@ class HomePage extends StatelessWidget {
   const HomePage({super.key});
 
   final List<String> categories = const ['Engine', 'Brakes', 'Exhaust'];
-
   final List<Map<String, String>> featuredParts = const [
     {
       'image':
@@ -548,6 +575,7 @@ class HomePage extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 16),
+
             // CATEGORIES
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
@@ -574,6 +602,7 @@ class HomePage extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 20),
+
             // FEATURED
             const Text("Featured Parts",
                 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
@@ -642,8 +671,7 @@ class HomePage extends StatelessWidget {
                               child: IconButton(
                                 padding: EdgeInsets.zero,
                                 icon: Icon(
-                                  wishlistItems
-                                          .any((w) => w['title'] == part['title'])
+                                  wishlistItems.any((w) => w['title'] == part['title'])
                                       ? Icons.favorite
                                       : Icons.favorite_border,
                                   color: wishlistItems.any((w) => w['title'] == part['title'])
@@ -656,11 +684,13 @@ class HomePage extends StatelessWidget {
                                       .any((w) => w['title'] == part['title'])) {
                                     removeFromWishlist(part['title']!);
                                     ScaffoldMessenger.of(context)
-                                        .showSnackBar(const SnackBar(content: Text("Removed from wishlist")));
+                                        .showSnackBar(const SnackBar(
+                                            content: Text("Removed from wishlist")));
                                   } else {
                                     addToWishlist(part);
-                                    ScaffoldMessenger.of(context)
-                                        .showSnackBar(const SnackBar(content: Text("Added to wishlist")));
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                        const SnackBar(
+                                            content: Text("Added to wishlist")));
                                   }
                                 },
                               ),
@@ -670,8 +700,9 @@ class HomePage extends StatelessWidget {
                               child: ElevatedButton(
                                 onPressed: () {
                                   addToCart(part);
-                                  ScaffoldMessenger.of(context)
-                                      .showSnackBar(const SnackBar(content: Text("Added to cart")));
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(
+                                          content: Text("Added to cart")));
                                 },
                                 style: ElevatedButton.styleFrom(
                                   padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -688,6 +719,7 @@ class HomePage extends StatelessWidget {
               },
             ),
             const SizedBox(height: 20),
+
             // RECOMMENDED
             const Text("Recommended For You",
                 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
@@ -741,9 +773,7 @@ class HomePage extends StatelessWidget {
                       ),
                       Text("₱ ${part['price']!}",
                           style: const TextStyle(
-                              color: Colors.red,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 16)),
+                              color: Colors.red, fontWeight: FontWeight.bold, fontSize: 16)),
                     ],
                   ),
                 );
@@ -759,7 +789,6 @@ class HomePage extends StatelessWidget {
 /* -------------------- ORDERS PAGE -------------------- */
 class OrdersPage extends StatelessWidget {
   final List<List<Map<String, String>>> orderHistory;
-
   const OrdersPage({super.key, required this.orderHistory});
 
   @override
@@ -775,14 +804,12 @@ class OrdersPage extends StatelessWidget {
               itemCount: orderHistory.length,
               itemBuilder: (context, orderIndex) {
                 final order = orderHistory[orderIndex];
-
                 double orderTotal = 0;
                 for (var item in order) {
                   final quantity = int.tryParse(item['quantity'] ?? '1') ?? 1;
                   final price = double.tryParse(item['price'] ?? '0') ?? 0;
                   orderTotal += quantity * price;
                 }
-
                 return Card(
                   margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                   child: Padding(
@@ -792,26 +819,38 @@ class OrdersPage extends StatelessWidget {
                       children: [
                         Text(
                           "Order # ${orderHistory.length - orderIndex} (Total: ₱ ${orderTotal.toStringAsFixed(2)})",
-                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Colors.red),
+                          style: const TextStyle(
+                              fontWeight: FontWeight.bold, fontSize: 16, color: Colors.red),
                         ),
                         const Divider(),
                         ...order.map((item) {
                           final quantity = int.tryParse(item['quantity'] ?? '1') ?? 1;
                           final price = double.tryParse(item['price'] ?? '0') ?? 0;
                           final totalItemPrice = (price * quantity).toStringAsFixed(2);
-
                           return Padding(
                             padding: const EdgeInsets.symmetric(vertical: 4.0),
                             child: Row(
                               children: [
-                                Image.network(item['image']!, width: 40, height: 40, fit: BoxFit.cover,
+                                Image.network(item['image']!,
+                                    width: 40,
+                                    height: 40,
+                                    fit: BoxFit.cover,
                                     errorBuilder: (context, error, stackTrace) =>
-                                        Container(width: 40, height: 40, color: Colors.grey, child: const Icon(Icons.error, size: 20))),
+                                        Container(
+                                            width: 40,
+                                            height: 40,
+                                            color: Colors.grey,
+                                            child: const Icon(Icons.error, size: 20))),
                                 const SizedBox(width: 8),
-                                Expanded(child: Text(item['title']!, maxLines: 2, overflow: TextOverflow.ellipsis)),
-                                Text("Qty: $quantity", style: const TextStyle(fontWeight: FontWeight.bold)),
+                                Expanded(
+                                    child: Text(item['title']!,
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis)),
+                                Text("Qty: $quantity",
+                                    style: const TextStyle(fontWeight: FontWeight.bold)),
                                 const SizedBox(width: 8),
-                                Text("₱ $totalItemPrice", style: const TextStyle(color: Colors.black54)),
+                                Text("₱ $totalItemPrice",
+                                    style: const TextStyle(color: Colors.black54)),
                               ],
                             ),
                           );
@@ -846,9 +885,12 @@ class WishlistPage extends StatelessWidget {
                 return Card(
                   margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                   child: ListTile(
-                    leading: Image.network(item['image']!, width: 60, height: 60, fit: BoxFit.cover,
-                        errorBuilder: (context, error, stackTrace) =>
-                            Container(width: 60, height: 60, color: Colors.grey, child: const Icon(Icons.error))),
+                    leading: Image.network(item['image']!,
+                        width: 60,
+                        height: 60,
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) => Container(
+                            width: 60, height: 60, color: Colors.grey, child: const Icon(Icons.error))),
                     title: Text(item['title']!),
                     subtitle: Text("₱ ${item['price']}"),
                     trailing: Row(
@@ -858,8 +900,8 @@ class WishlistPage extends StatelessWidget {
                           icon: const Icon(Icons.shopping_cart),
                           onPressed: () {
                             addToCart(item);
-                            ScaffoldMessenger.of(context)
-                                .showSnackBar(const SnackBar(content: Text("Added to cart")));
+                            ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(content: Text("Added to cart")));
                             removeFromWishlist(item['title']!);
                           },
                         ),
@@ -882,7 +924,6 @@ class WishlistPage extends StatelessWidget {
 /* -------------------- CART PAGE -------------------- */
 class CartPage extends StatefulWidget {
   final void Function(List<Map<String, String>>) onCheckoutSuccess;
-
   const CartPage({super.key, required this.onCheckoutSuccess});
 
   @override
@@ -928,9 +969,16 @@ class _CartPageState extends State<CartPage> {
                       return Card(
                         margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                         child: ListTile(
-                          leading: Image.network(item['image']!, width: 60, height: 60, fit: BoxFit.cover,
+                          leading: Image.network(item['image']!,
+                              width: 60,
+                              height: 60,
+                              fit: BoxFit.cover,
                               errorBuilder: (context, error, stackTrace) =>
-                                  Container(width: 60, height: 60, color: Colors.grey, child: const Icon(Icons.error))),
+                                  Container(
+                                      width: 60,
+                                      height: 60,
+                                      color: Colors.grey,
+                                      child: const Icon(Icons.error))),
                           title: Text(item['title']!),
                           subtitle: Text("Total: ₱ $totalItemPrice"),
                           trailing: SizedBox(
@@ -952,7 +1000,8 @@ class _CartPageState extends State<CartPage> {
                                     _refreshCart();
                                   },
                                 ),
-                                Text(quantity.toString(), style: const TextStyle(fontWeight: FontWeight.bold)),
+                                Text(quantity.toString(),
+                                    style: const TextStyle(fontWeight: FontWeight.bold)),
                                 IconButton(
                                   icon: const Icon(Icons.add_circle_outline),
                                   onPressed: () {
@@ -971,6 +1020,7 @@ class _CartPageState extends State<CartPage> {
                     },
                   ),
                 ),
+
                 // Checkout Section
                 Padding(
                   padding: const EdgeInsets.all(16.0),
@@ -979,9 +1029,12 @@ class _CartPageState extends State<CartPage> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text("Total:", style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+                          const Text("Total:",
+                              style:
+                                  TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
                           Text("₱ ${totalPrice.toStringAsFixed(2)}",
-                              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.red)),
+                              style: const TextStyle(
+                                  fontSize: 20, fontWeight: FontWeight.bold, color: Colors.red)),
                         ],
                       ),
                       const SizedBox(height: 10),
@@ -991,16 +1044,13 @@ class _CartPageState extends State<CartPage> {
                         child: ElevatedButton.icon(
                           onPressed: () {
                             if (cartItems.isEmpty) return;
-
                             final itemsToOrder = List<Map<String, String>>.from(cartItems);
                             widget.onCheckoutSuccess(itemsToOrder);
-
                             cartItems.clear();
-
                             ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text("Checkout successful! See your Orders tab.")),
+                              const SnackBar(
+                                  content: Text("Checkout successful! See your Orders tab.")),
                             );
-
                             _refreshCart();
                           },
                           icon: const Icon(Icons.payment),
@@ -1020,16 +1070,223 @@ class _CartPageState extends State<CartPage> {
   }
 }
 
-/* -------------------------------------------------------------------
-   SELLER CODE (merged below) - kept original classes and logic
-   NOTE: removed the seller's own `main()` function so everything uses
-   the single app entry above.
-   -------------------------------------------------------------------*/
+/* -------------------- BUYER PROFILE SCREEN (New Code) -------------------- */
+// Helper widget for order status icons (To Ship, To Deliver, To Rate)
+Widget _buildOrderStatusIcon(IconData icon, String label, int badgeCount) {
+  return Expanded(
+    child: Column(
+      children: [
+        Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.grey.shade100,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(icon, size: 30, color: Colors.red),
+            ),
+            if (badgeCount > 0)
+              Positioned(
+                top: -4,
+                right: -4,
+                child: Container(
+                  padding: const EdgeInsets.all(4),
+                  decoration: const BoxDecoration(
+                    color: Colors.red,
+                    shape: BoxShape.circle,
+                  ),
+                  constraints: const BoxConstraints(
+                    minWidth: 18,
+                    minHeight: 18,
+                  ),
+                  child: Text(
+                    badgeCount.toString(),
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 10,
+                      fontWeight: FontWeight.bold,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        Text(label, style: const TextStyle(fontSize: 12)),
+      ],
+    ),
+  );
+}
+
+// Helper widget for past order list items
+Widget _buildPastOrderItem(String title, String value) {
+  return Padding(
+    padding: const EdgeInsets.symmetric(vertical: 8.0),
+    child: Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(title, style: const TextStyle(fontSize: 14)),
+        Text(value, style: const TextStyle(fontWeight: FontWeight.bold)),
+      ],
+    ),
+  );
+}
+
+/* -------------------- BUYER PROFILE SCREEN (New Code) -------------------- */ 
+class BuyerProfileScreen extends StatelessWidget {
+  const BuyerProfileScreen({super.key});
+
+  // Placeholder data - UPDATED to match the name in the image
+  final String _username = "Niel John Elio";
+  final String _followers = "10 Followers";
+  final String _following = "27 Following";
+
+  @override
+  Widget build(BuildContext context) {
+    // The content is wrapped in a Center and a Container to visually mimic the modal card 
+    // from the user's image.
+
+    return Scaffold(
+      backgroundColor: Colors.grey.shade100, // Light gray background for contrast
+      appBar: AppBar(
+        title: const Text('Profile'),
+        backgroundColor: Colors.white,
+        foregroundColor: Colors.black,
+        elevation: 0,
+        automaticallyImplyLeading: false, 
+      ),
+      body: Center(
+        child: Container(
+          // Card dimensions and styling to match the image
+          width: 380, // A fixed width for a modal-like appearance
+          margin: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(10),
+            boxShadow: [
+              BoxShadow(
+                // ignore: deprecated_member_use
+                color: Colors.grey.withOpacity(0.3),
+                spreadRadius: 2,
+                blurRadius: 5,
+                offset: const Offset(0, 3),
+              ),
+            ],
+          ),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(20.0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                // --- User Info Header ---
+                Row(
+                  children: [
+                    const CircleAvatar(
+                      radius: 30,
+                      backgroundColor: Colors.grey, // Profile photo placeholder
+                    ),
+                    const SizedBox(width: 15),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          _username,
+                          style: const TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          '$_followers | $_following',
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: Colors.grey[700],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+
+                const Divider(height: 30, thickness: 1),
+
+                // --- My Purchases (Order Status Icons) ---
+                const Text(
+                  'My purchases',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 15),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceAround,
+                  children: [
+                    // Icon mapping: Truck -> To ship, Scooter -> To Deliver, Flag -> To rate
+                    _buildOrderStatusIcon(Icons.local_shipping, 'To ship', 0),
+                    _buildOrderStatusIcon(Icons.delivery_dining, 'To Deliver', 1),
+                    _buildOrderStatusIcon(Icons.rate_review, 'To rate', 3),
+                  ],
+                ),
+
+                const Divider(height: 30, thickness: 1),
+
+                // --- Past Orders List ---
+                const Text(
+                  'Past Orders',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 10),
+                // Hardcoded list items based on the image
+                _buildPastOrderItem('Yamaha Lube 20w50', '₱350.00'),
+                _buildPastOrderItem('Full Face Helmet XL ', '₱500.00'),
+                _buildPastOrderItem('Bar-End Mirror Set', '₱100.00'),
+                
+                const SizedBox(height: 30),
+
+                // --- Logout Button ---
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    onPressed: () {
+                      // Navigate back to the WelcomeScreen (login) - assuming 'WelcomeScreen' is defined
+                      Navigator.pushAndRemoveUntil(
+                        context,
+                        MaterialPageRoute(builder: (context) => const WelcomeScreen()),
+                        (Route<dynamic> route) => false,
+                      );
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Logged out successfully.')),
+                      );
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.red, // Red background
+                      foregroundColor: Colors.white, // White text
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                    ),
+                    child: const Text('Logout', style: TextStyle(fontSize: 16)),
+                  ),
+                ),
+                
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+// END OF BUYER PROFILE SCREEN REPLACEMENT
+/*SELLER CODE (merged below) - kept original classes and logic 
+-------------------------------------------------------------------*/
 
 // =========================================================================
 // 1. DATA MODELS (Simulating Database Schema)
 // =========================================================================
-
 class Review {
   final String user;
   final String date;
@@ -1037,7 +1294,15 @@ class Review {
   final double rating;
   final String size;
   final String product;
-  const Review({required this.user, required this.date, required this.review, required this.rating, required this.size, required this.product});
+
+  const Review({
+    required this.user,
+    required this.date,
+    required this.review,
+    required this.rating,
+    required this.size,
+    required this.product
+  });
 }
 
 class Product {
@@ -1103,26 +1368,81 @@ class Order {
 // =========================================================================
 // 2. MOCK DATA (Simulating Database Records)
 // =========================================================================
-
 // NOTE: This list is mutable and holds the state for CRUD operations.
 var mockProducts = [
-  const Product(id: 'P001', name: 'Ceramic Brake Pad Set', price: 1.00, stock: 25, imageUrl: 'assets/brake_pad.png', category: 'Brakes', description: 'Compatible with Honda, Mazda, etc.'),
-  const Product(id: 'P002', name: 'Dynamic Rare Brake Parts Kit', price: 200.00, stock: 40, imageUrl: 'assets/brake_kit.png', category: 'Brakes', description: 'High-performance set.'),
-  const Product(id: 'P003', name: 'Steed Pro Full-Face Helmet (ECE)', price: 150.00, stock: 60, imageUrl: 'assets/helmet.png', category: 'Safety', description: 'Red and Black Rider Helmet.'),
-  const Product(id: 'P004', name: 'Yamaha Lube 20W50 Motorcycle Oil', price: 20.00, stock: 90, imageUrl: 'assets/oil.png', category: 'Engine', description: 'Synthetic blend oil.'),
+  const Product(
+    id: 'P001',
+    name: 'Ceramic Brake Pad Set',
+    price: 350.00,
+    stock: 25,
+    imageUrl: 'assets/brake_pad.png',
+    category: 'Brakes',
+    description: 'Compatible with Honda, Mazda, etc.'
+  ),
+  const Product(
+    id: 'P002',
+    name: 'Dynamic Rare Brake Parts Kit',
+    price: 200.00,
+    stock: 40,
+    imageUrl: 'assets/brake_kit.png',
+    category: 'Brakes',
+    description: 'High-performance set.'
+  ),
+  const Product(
+    id: 'P003',
+    name: 'Steed Pro Full-Face Helmet (ECE)',
+    price: 500.00,
+    stock: 60,
+    imageUrl: 'assets/helmet.png',
+    category: 'Safety',
+    description: 'Red and Black Rider Helmet.'
+  ),
+  const Product(
+    id: 'P004',
+    name: 'Yamaha Lube 20W50 Motorcycle Oil',
+    price: 350.00,
+    stock: 90,
+    imageUrl: 'assets/oil.png',
+    category: 'Engine',
+    description: 'Synthetic blend oil.'
+  ),
 ];
 
 final List<Order> mockOrders = [
-  const Order(id: 'O001', customer: 'Jason Castro', productName: 'Brake Pad Set', price: 15.00, quantity: 1, isApproved: false, imageUrl: 'assets/brake_pad.png'),
-  const Order(id: 'O002', customer: 'Diane Fernandez', productName: 'Full-Face Helmet (ECE)', price: 180.00, quantity: 1, isApproved: false, imageUrl: 'assets/helmet.png'),
-  const Order(id: 'O003', customer: 'Black Rider', productName: '20W50 Motorcycle Oil', price: 20.00, quantity: 2, isApproved: false, imageUrl: 'assets/oil.png'),
+  const Order(
+    id: 'O001',
+    customer: 'Jason Castro',
+    productName: 'Brake Pad Set',
+    price: 350.00,
+    quantity: 1,
+    isApproved: false,
+    imageUrl: 'assets/brake_pad.png'
+  ),
+  const Order(
+    id: 'O002',
+    customer: 'Diane Fernandez',
+    productName: 'Full-Face Helmet (ECE)',
+    price: 500.00,
+    quantity: 1,
+    isApproved: false,
+    imageUrl: 'assets/helmet.png'
+  ),
+  const Order(
+    id: 'O003',
+    customer: 'Black Rider',
+    productName: '20W50 Motorcycle Oil',
+    price: 450.00,
+    quantity: 2,
+    isApproved: false,
+    imageUrl: 'assets/oil.png'
+  ),
 ];
 
 final List<Review> mockReviews = [
   const Review(
     user: 'Niel John Elio',
     date: '2 hours ago',
-    review: 'Goods kahwa ang helmet boss, og kanang nisulot pud pagka package secure kaayo dli jud ni siya madali og damage. Satisfied kay kaayo ko boss!',
+    review: 'Goods kaayo ang helmet boss, og kanang nindot pud pagka package secure kaayo dli jud ni siya madali og damage. Satisfied kay kaayo ko boss!',
     rating: 5.0,
     size: 'Sizs: S-XL, Matte Black',
     product: 'Steed Pro Full-Face Helmet (ECE)'
@@ -1156,7 +1476,6 @@ final Map<int, double> ratingDistribution = {
 // =========================================================================
 // 3. SELLER MAIN APPLICATION & NAVIGATION (inside the single file)
 // =========================================================================
-
 class MainAppScreen extends StatefulWidget {
   const MainAppScreen({super.key});
 
@@ -1242,8 +1561,11 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
               ],
             ),
             const SizedBox(height: 24),
-            const Text('Overview', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+
+            const Text('Overview',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
             const SizedBox(height: 12),
+
             Row(
               children: [
                 _buildTimeframeChip('Weekly'),
@@ -1251,7 +1573,9 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                 _buildTimeframeChip('Today'),
               ],
             ),
+
             const SizedBox(height: 20),
+
             Container(
               height: 250,
               padding: const EdgeInsets.all(10.0),
@@ -1276,7 +1600,9 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                               width: 15,
                               height: 150 * normalizedHeight,
                               decoration: BoxDecoration(
-                                color: index.isEven ? Colors.blue.shade700 : Colors.grey.shade400,
+                                color: index.isEven
+                                    ? Colors.blue.shade700
+                                    : Colors.grey.shade400,
                                 borderRadius: BorderRadius.circular(2),
                               ),
                             ),
@@ -1309,7 +1635,8 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
             children: [
               Text(title, style: const TextStyle(fontSize: 14, color: Colors.grey)),
               const SizedBox(height: 4),
-              Text(value, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+              Text(value,
+                  style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
               const SizedBox(height: 4),
               Row(
                 children: [
@@ -1337,12 +1664,11 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
       child: ChoiceChip(
         label: Text(label),
         selected: isSelected,
-        selectedColor: Colors.red.shade700,
-        backgroundColor: Colors.grey.shade200,
+        selectedColor: Colors.red.shade100,
         labelStyle: TextStyle(
-          color: isSelected ? Colors.white : Colors.black,
-          fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+          color: isSelected ? Colors.red.shade900 : Colors.black,
         ),
+        side: isSelected ? const BorderSide(color: Colors.red) : null,
         onSelected: (selected) {
           if (selected) {
             setState(() {
@@ -1363,211 +1689,169 @@ class ProductListScreen extends StatefulWidget {
 }
 
 class _ProductListScreenState extends State<ProductListScreen> {
-  String _searchQuery = '';
-  List<Product> get _currentProducts => mockProducts;
-
-  List<Product> get _filteredProducts {
-    if (_searchQuery.isEmpty) {
-      return _currentProducts;
-    }
-    return _currentProducts.where((product) {
-      return product.name.toLowerCase().contains(_searchQuery.toLowerCase());
-    }).toList();
-  }
-
-  void _refreshProductList() {
+  // We use this to force a rebuild when product data changes
+  void _refreshProducts() {
     setState(() {});
-  }
-
-  void _deleteProduct(Product product) {
-    showDialog(
-      context: context,
-      builder: (BuildContext context) {
-        return AlertDialog(
-          title: const Text('Confirm Deletion'),
-          content: Text('Are you sure you want to delete "${product.name}"? This cannot be undone.'),
-          actions: <Widget>[
-            TextButton(
-              child: const Text('Cancel', style: TextStyle(color: Colors.black54)),
-              onPressed: () {
-                Navigator.of(context).pop();
-                _refreshProductList();
-              },
-            ),
-            TextButton(
-              child: const Text('Delete', style: TextStyle(color: Colors.red)),
-              onPressed: () {
-                setState(() {
-                  mockProducts.removeWhere((p) => p.id == product.id);
-                });
-                Navigator.of(context).pop();
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('${product.name} has been deleted.')),
-                );
-                _refreshProductList();
-              },
-            ),
-          ],
-        );
-      },
-    );
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('List of Products', style: TextStyle(color: Colors.black)),
+        title: const Text('My Products', style: TextStyle(color: Colors.black)),
         backgroundColor: Colors.white,
         elevation: 0,
         actions: [
-          TextButton.icon(
+          IconButton(
+            icon: const Icon(Icons.add_box, color: Colors.red),
             onPressed: () {
               Navigator.push(
                 context,
-                MaterialPageRoute(builder: (context) => const AddProductScreen()),
-              ).then((_) => _refreshProductList());
+                MaterialPageRoute(
+                    builder: (context) =>
+                        CreateEditProductScreen(onProductSaved: _refreshProducts)),
+              );
             },
-            icon: const Icon(Icons.add, color: Colors.red),
-            label: const Text('Add Product', style: TextStyle(color: Colors.red)),
-          )
-        ],
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(60.0),
-          child: Padding(
-            padding: const EdgeInsets.all(8.0),
-            child: TextField(
-              onChanged: (value) {
-                setState(() {
-                  _searchQuery = value;
-                });
-              },
-              decoration: InputDecoration(
-                hintText: 'Search',
-                prefixIcon: const Icon(Icons.search),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10),
-                  borderSide: BorderSide.none,
-                ),
-                filled: true,
-                fillColor: Colors.grey.shade200,
-                contentPadding: const EdgeInsets.symmetric(vertical: 10),
-              ),
-            ),
           ),
-        ),
+        ],
       ),
-      body: ListView.builder(
-        itemCount: _filteredProducts.length,
-        itemBuilder: (context, index) {
-          final product = _filteredProducts[index];
-          return _buildProductTile(context, product);
-        },
-      ),
-    );
-  }
-
-  Widget _buildProductTile(BuildContext context, Product product) {
-    return Dismissible(
-      key: ValueKey(product.id),
-      direction: DismissDirection.endToStart,
-      background: Container(
-        color: Colors.red,
-        alignment: Alignment.centerRight,
-        padding: const EdgeInsets.symmetric(horizontal: 20),
-        child: const Icon(Icons.delete, color: Colors.white),
-      ),
-      confirmDismiss: (direction) async {
-        if (direction == DismissDirection.endToStart) {
-          _deleteProduct(product);
-          return Future.value(false);
-        }
-        return Future.value(false);
-      },
-      child: ListTile(
-        leading: Container(
-          width: 60,
-          height: 60,
-          color: Colors.grey[200],
-          child: const Center(child: Icon(Icons.image, color: Colors.grey)),
-        ),
-        title: Text(product.name, style: const TextStyle(fontWeight: FontWeight.bold)),
-        subtitle: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Stock: ${product.stock}', style: const TextStyle(fontSize: 12)),
-            Text('₱${product.price.toStringAsFixed(2)}', style: const TextStyle(color: Colors.red)),
-          ],
-        ),
-        trailing: TextButton(
-          onPressed: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (context) => EditProductScreen(product: product),
-              ),
-            ).then((_) => _refreshProductList());
-          },
-          child: const Text('Edit', style: TextStyle(color: Colors.red)),
-        ),
-        onTap: () {
-        },
-      ),
+      body: mockProducts.isEmpty
+          ? const Center(child: Text("No products listed yet."))
+          : ListView.builder(
+              padding: const EdgeInsets.all(10.0),
+              itemCount: mockProducts.length,
+              itemBuilder: (context, index) {
+                final product = mockProducts[index];
+                return Card(
+                  margin: const EdgeInsets.symmetric(vertical: 8),
+                  child: ListTile(
+                    leading: Container(
+                      width: 50,
+                      height: 50,
+                      decoration: BoxDecoration(
+                        color: Colors.grey.shade200,
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      child: Image.network(
+                        product.imageUrl,
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) =>
+                            const Icon(Icons.error_outline),
+                      ),
+                    ),
+                    title: Text(product.name,
+                        style: const TextStyle(fontWeight: FontWeight.bold)),
+                    subtitle: Text(
+                        'Stock: ${product.stock} | Price: ₱${product.price.toStringAsFixed(2)}'),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          icon: const Icon(Icons.edit, size: 20, color: Colors.blue),
+                          onPressed: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                  builder: (context) => CreateEditProductScreen(
+                                      productToEdit: product,
+                                      onProductSaved: _refreshProducts)),
+                            );
+                          },
+                        ),
+                        IconButton(
+                          icon:
+                              const Icon(Icons.delete, size: 20, color: Colors.red),
+                          onPressed: () {
+                            // Simple deletion logic
+                            setState(() {
+                              mockProducts.removeAt(index);
+                            });
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text('${product.name} deleted.')),
+                            );
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
     );
   }
 }
 
-class EditProductScreen extends StatefulWidget {
-  final Product product;
-  const EditProductScreen({super.key, required this.product});
+class CreateEditProductScreen extends StatefulWidget {
+  final Product? productToEdit;
+  final VoidCallback onProductSaved;
+  const CreateEditProductScreen(
+      {super.key, this.productToEdit, required this.onProductSaved});
 
   @override
-  State<EditProductScreen> createState() => _EditProductScreenState();
+  State<CreateEditProductScreen> createState() => _CreateEditProductScreenState();
 }
 
-class _EditProductScreenState extends State<EditProductScreen> {
+class _CreateEditProductScreenState extends State<CreateEditProductScreen> {
   final _formKey = GlobalKey<FormState>();
-  late String _productName;
+  late String _name;
   late double _price;
-  late String? _selectedCategory;
-  late int _stockQty;
   late String _description;
+  late int _stockQty;
+  late String _imageUrl;
+  late String _category;
 
-  final List<String> categories = ['Brakes', 'Engine', 'Exhaust', 'Tires', 'Lights', 'Safety'];
+  final List<String> _categories = ['Engine', 'Brakes', 'Exhaust', 'Safety', 'Tires'];
 
   @override
   void initState() {
     super.initState();
-    _productName = widget.product.name;
-    _price = widget.product.price;
-    _selectedCategory = widget.product.category;
-    _stockQty = widget.product.stock;
-    _description = widget.product.description;
+    final product = widget.productToEdit;
+    _name = product?.name ?? '';
+    _price = product?.price ?? 0.0;
+    _description = product?.description ?? '';
+    _stockQty = product?.stock ?? 1;
+    _imageUrl = product?.imageUrl ??
+        'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR_xNq4rY5p7S5-jY4o8X4x2W6Zf1nNl-wNnQ&s';
+    _category = product?.category ?? _categories.first;
   }
 
   void _saveProduct() {
     if (_formKey.currentState!.validate()) {
       _formKey.currentState!.save();
 
-      final updatedProduct = widget.product.copyWith(
-        name: _productName,
-        price: _price,
-        category: _selectedCategory,
-        stock: _stockQty,
-        description: _description,
-      );
-
-      final index = mockProducts.indexWhere((p) => p.id == updatedProduct.id);
-      if (index != -1) {
-        setState(() {
-          mockProducts[index] = updatedProduct;
-        });
+      if (widget.productToEdit == null) {
+        // Create new product
+        final newProduct = Product(
+          id: 'P${(mockProducts.length + 1).toString().padLeft(3, '0')}',
+          name: _name,
+          price: _price,
+          description: _description,
+          stock: _stockQty,
+          imageUrl: _imageUrl,
+          category: _category,
+        );
+        mockProducts.add(newProduct);
+        ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Product "${newProduct.name}" published!')));
+      } else {
+        // Edit existing product
+        final index = mockProducts.indexWhere((p) => p.id == widget.productToEdit!.id);
+        if (index != -1) {
+          mockProducts[index] = widget.productToEdit!.copyWith(
+            name: _name,
+            price: _price,
+            description: _description,
+            stock: _stockQty,
+            imageUrl: _imageUrl,
+            category: _category,
+          );
+          ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text('Product "$_name" updated!')));
+        }
       }
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Product "${updatedProduct.name}" updated successfully!')),
-      );
-      Navigator.pop(context);
+      widget.onProductSaved();
+      Navigator.pop(context); // Go back to the product list
     }
   }
 
@@ -1575,9 +1859,9 @@ class _EditProductScreenState extends State<EditProductScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Edit Product', style: TextStyle(color: Colors.black)),
-        backgroundColor: Colors.white,
-        elevation: 0,
+        title: Text(widget.productToEdit == null ? 'New Product' : 'Edit Product'),
+        backgroundColor: Colors.red,
+        foregroundColor: Colors.white,
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16.0),
@@ -1585,97 +1869,79 @@ class _EditProductScreenState extends State<EditProductScreen> {
           key: _formKey,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text('Product photos', style: TextStyle(fontWeight: FontWeight.bold)),
-              const SizedBox(height: 10.0),
-              Container(
-                height: 120,
-                decoration: BoxDecoration(
-                  border: Border.all(color: Colors.grey.shade300, style: BorderStyle.solid),
-                  borderRadius: BorderRadius.circular(10.0),
-                ),
-                child: Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icon(Icons.cloud_upload, color: Colors.red),
-                      TextButton(
-                        onPressed: () {
-                        },
-                        child: const Text('Change photo', style: TextStyle(color: Colors.red)),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 20),
-
+            children: <Widget>[
+              // Image URL Field
               TextFormField(
-                initialValue: _productName,
-                decoration: const InputDecoration(labelText: 'Product name'),
-                onSaved: (value) => _productName = value ?? '',
-                validator: (value) => value!.isEmpty ? 'Please enter a product name.' : null,
+                initialValue: _imageUrl,
+                decoration: const InputDecoration(labelText: 'Image URL'),
+                onSaved: (value) => _imageUrl = value!,
+              ),
+              const SizedBox(height: 10),
+              // Name Field
+              TextFormField(
+                initialValue: _name,
+                decoration: const InputDecoration(labelText: 'Product Name'),
+                validator: (value) {
+                  if (value == null || value.isEmpty) {
+                    return 'Please enter a name.';
+                  }
+                  return null;
+                },
+                onSaved: (value) => _name = value!,
+              ),
+              const SizedBox(height: 10),
+              // Price Field
+              TextFormField(
+                initialValue: _price.toString(),
+                decoration: const InputDecoration(labelText: 'Price (₱)'),
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
+                validator: (value) {
+                  if (value == null || double.tryParse(value) == null) {
+                    return 'Please enter a valid price.';
+                  }
+                  return null;
+                },
+                onSaved: (value) => _price = double.parse(value!),
               ),
               const SizedBox(height: 20),
-
-              Row(
-                children: [
-                  const SizedBox(width: 80, child: Text('Price', style: TextStyle(fontSize: 16))),
-                  Expanded(
-                    child: TextFormField(
-                      initialValue: _price.toStringAsFixed(2),
-                      keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(
-                        prefixText: '₱ ',
-                        border: OutlineInputBorder(),
-                        contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 10.0),
-                      ),
-                      onSaved: (value) => _price = double.tryParse(value ?? '0.0') ?? 0.0,
-                      validator: (value) => (double.tryParse(value ?? '0.0') ?? 0.0) <= 0 ? 'Price must be greater than 0.' : null,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 20),
-
-              const Text('Category', style: TextStyle(fontWeight: FontWeight.bold)),
-              const SizedBox(height: 10.0),
-              Wrap(
-                spacing: 8.0,
-                children: categories.map((category) {
-                  return ChoiceChip(
-                    label: Text(category),
-                    selected: _selectedCategory == category,
-                    selectedColor: Colors.red.shade100,
-                    onSelected: (selected) {
-                      setState(() {
-                        _selectedCategory = selected ? category : null;
-                      });
-                    },
+              // Category Dropdown
+              DropdownButtonFormField<String>(
+                initialValue: _category,
+                decoration: const InputDecoration(labelText: 'Category'),
+                items: _categories.map((String category) {
+                  return DropdownMenuItem<String>(
+                    value: category,
+                    child: Text(category),
                   );
                 }).toList(),
+                onChanged: (String? newValue) {
+                  setState(() {
+                    _category = newValue!;
+                  });
+                },
+                onSaved: (value) => _category = value!,
               ),
               const SizedBox(height: 20),
-
+              // Description Field
               TextFormField(
                 initialValue: _description,
-                maxLines: 4,
-                decoration: const InputDecoration(
-                  labelText: 'Description',
-                  hintText: 'Brand, material, warranty...',
-                  border: OutlineInputBorder(),
-                ),
-                onSaved: (value) => _description = value ?? '',
+                decoration: const InputDecoration(labelText: 'Description'),
+                maxLines: 3,
+                onSaved: (value) => _description = value!,
               ),
               const SizedBox(height: 20),
 
-              const Text('Available stocks', style: TextStyle(fontWeight: FontWeight.bold)),
-              const SizedBox(height: 10.0),
+              // Stock Quantity
               Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text('Qty: '),
+                  const Text('Stock Quantity:', style: TextStyle(fontSize: 16)),
                   Container(
-                    decoration: BoxDecoration(border: Border.all(color: Colors.grey)),
+                    decoration: BoxDecoration(
+                      border: Border.all(color: Colors.grey.shade400),
+                      borderRadius: BorderRadius.circular(5),
+                    ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -1703,19 +1969,19 @@ class _EditProductScreenState extends State<EditProductScreen> {
               ),
               const SizedBox(height: 30),
 
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  ElevatedButton(
-                    onPressed: _saveProduct,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.red,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(horizontal: 20),
-                    ),
-                    child: const Text('Update Product'),
+              // Submit Button
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: _saveProduct,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.red,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 15),
                   ),
-                ],
+                  child: Text(
+                      widget.productToEdit == null ? 'Publish Product' : 'Save Changes'),
+                ),
               ),
             ],
           ),
@@ -1734,61 +2000,83 @@ class PendingOrdersScreen extends StatefulWidget {
 }
 
 class _PendingOrdersScreenState extends State<PendingOrdersScreen> {
-  late List<Order> _pendingOrders;
-
-  @override
-  void initState() {
-    super.initState();
-    _pendingOrders = List.from(widget.orders.where((o) => !o.isApproved));
-  }
-
-  void _approveOrder(Order order) {
+  // Simple state update function for demo purposes
+  void _updateOrder(String orderId, {required bool isApproved}) {
     setState(() {
-      _pendingOrders.removeWhere((o) => o.id == order.id);
+      final index = widget.orders.indexWhere((order) => order.id == orderId);
+      if (index != -1) {
+        // Since Order is const, we can't modify it directly, we'd replace it in a real app or redefine the model.
+        // For this demo, we'll just show the approval status change visually on the screen.
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+              content: Text(
+                  'Order $orderId has been ${isApproved ? "Approved" : "Cancelled"}.')),
+        );
+      }
     });
   }
 
   @override
   Widget build(BuildContext context) {
+    final pendingOrders =
+        widget.orders.where((order) => !order.isApproved).toList();
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Pending Orders', style: TextStyle(color: Colors.black)),
         backgroundColor: Colors.white,
         elevation: 0,
       ),
-      body: _pendingOrders.isEmpty
-          ? const Center(child: Text('No Pending Orders!'))
+      body: pendingOrders.isEmpty
+          ? const Center(child: Text("No pending orders."))
           : ListView.builder(
-              itemCount: _pendingOrders.length,
+              padding: const EdgeInsets.all(10.0),
+              itemCount: pendingOrders.length,
               itemBuilder: (context, index) {
-                final order = _pendingOrders[index];
-                return _buildOrderTile(order);
+                final order = pendingOrders[index];
+                return Card(
+                  margin: const EdgeInsets.symmetric(vertical: 8),
+                  child: Padding(
+                    padding: const EdgeInsets.all(12.0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Order ID: ${order.id} - ${order.productName}',
+                            style: const TextStyle(fontWeight: FontWeight.bold)),
+                        Text('Customer: ${order.customer}'),
+                        Text(
+                            'Quantity: ${order.quantity} @ ₱${order.price.toStringAsFixed(2)}'),
+                        const SizedBox(height: 8),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          children: [
+                            ElevatedButton.icon(
+                              onPressed: () =>
+                                  _updateOrder(order.id, isApproved: false),
+                              icon: const Icon(Icons.cancel, size: 18),
+                              label: const Text('Cancel'),
+                              style: ElevatedButton.styleFrom(
+                                  backgroundColor: Colors.orange,
+                                  foregroundColor: Colors.white),
+                            ),
+                            const SizedBox(width: 8),
+                            ElevatedButton.icon(
+                              onPressed: () =>
+                                  _updateOrder(order.id, isApproved: true),
+                              icon: const Icon(Icons.check_circle, size: 18),
+                              label: const Text('Approve'),
+                              style: ElevatedButton.styleFrom(
+                                  backgroundColor: Colors.green,
+                                  foregroundColor: Colors.white),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                );
               },
             ),
-    );
-  }
-
-  Widget _buildOrderTile(Order order) {
-    return ListTile(
-      leading: Container(
-        width: 60,
-        height: 60,
-        color: Colors.grey[200],
-        child: const Center(child: Icon(Icons.image, color: Colors.grey)),
-      ),
-      title: Text(order.customer, style: const TextStyle(fontWeight: FontWeight.bold)),
-      subtitle: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(order.productName),
-          Text('₱${order.price.toStringAsFixed(2)} x ${order.quantity}', style: const TextStyle(color: Colors.grey)),
-        ],
-      ),
-      trailing: TextButton(
-        onPressed: () => _approveOrder(order),
-        child: const Text('Approve', style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold)),
-      ),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8.0),
     );
   }
 }
@@ -1798,164 +2086,60 @@ class SellerAccountScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    double totalRating = mockReviews.fold(0.0, (sum, review) => sum + review.rating);
-    double averageRating = mockReviews.isEmpty ? 0.0 : totalRating / mockReviews.length;
-
     return Scaffold(
       appBar: AppBar(
         title: const Text('Seller Account', style: TextStyle(color: Colors.black)),
         backgroundColor: Colors.white,
         elevation: 0,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.logout, color: Colors.black),
-            onPressed: () {
-              // return to login page
-              Navigator.pushAndRemoveUntil(
-                context,
-                MaterialPageRoute(builder: (_) => const WelcomeScreen()),
-                (route) => false,
-              );
-            },
-          ),
-        ],
       ),
       body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16.0),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Center(
-                    child: CircleAvatar(
-                      radius: 40,
-                      backgroundColor: Colors.red,
-                      child: Icon(Icons.store, color: Colors.white, size: 40),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  const Center(
-                    child: Text(
-                      'RiderParts PH',
-                      style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-                    ),
-                  ),
-                  const Center(
-                    child: Text(
-                      'Motorcycle Parts Seller since 2021',
-                      style: TextStyle(color: Colors.grey),
-                    ),
-                  ),
-                  const Divider(height: 30),
-
-                  const Text('Store Rating Overview', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      Text(
-                        averageRating.toStringAsFixed(1),
-                        style: const TextStyle(fontSize: 40, fontWeight: FontWeight.bold, color: Colors.red),
-                      ),
-                      const SizedBox(width: 10),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: List.generate(5, (index) {
-                              return Icon(
-                                index < averageRating.floor() ? Icons.star : Icons.star_border,
-                                color: Colors.amber,
-                                size: 20,
-                              );
-                            }),
-                          ),
-                          Text('${mockReviews.length} Ratings'),
-                        ],
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  ...ratingDistribution.entries.map((entry) {
-                    return Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 2.0),
-                      child: Row(
-                        children: [
-                          Text('${entry.key} Star'),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: LinearProgressIndicator(
-                              value: entry.value,
-                              backgroundColor: Colors.grey.shade300,
-                              valueColor: const AlwaysStoppedAnimation<Color>(Colors.red),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Text('${(entry.value * 100).toInt()}%'),
-                        ],
-                      ),
-                    );
-                  }),
-                  const Divider(height: 30),
-
-                  const Text('Quick Actions', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                  const SizedBox(height: 10),
-                  ListTile(
-                    leading: const Icon(Icons.settings, color: Colors.black),
-                    title: const Text('Store Settings'),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () {},
-                  ),
-                  ListTile(
-                    leading: const Icon(Icons.analytics, color: Colors.black),
-                    title: const Text('Performance Analytics'),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () {},
-                  ),
-                ],
-              ),
+            const CircleAvatar(
+              radius: 50,
+              child: Icon(Icons.store, size: 50),
             ),
-
-            Container(
-              color: Colors.grey.shade100,
-              padding: const EdgeInsets.all(16.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text('Latest Customer Reviews', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                  const SizedBox(height: 10),
-                  ...mockReviews.map((review) => Card(
-                    margin: const EdgeInsets.only(bottom: 10),
-                    child: Padding(
-                      padding: const EdgeInsets.all(10.0),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text(review.user, style: const TextStyle(fontWeight: FontWeight.bold)),
-                              Text(review.date, style: const TextStyle(fontSize: 12, color: Colors.grey)),
-                            ],
-                          ),
-                          Row(
-                            children: [
-                              const Icon(Icons.star, color: Colors.amber, size: 16),
-                              Text(review.rating.toStringAsFixed(1), style: const TextStyle(fontSize: 14)),
-                              const SizedBox(width: 10),
-                              Text('on ${review.product}', style: const TextStyle(fontSize: 14, color: Colors.black54)),
-                            ],
-                          ),
-                          const SizedBox(height: 5),
-                          Text(review.review),
-                        ],
-                      ),
-                    ),
-                  )),
-                ],
-              ),
+            const SizedBox(height: 10),
+            const Text('The Motor Shop',
+                style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+            const Text('seller.motorshop@example.com',
+                style: TextStyle(fontSize: 16, color: Colors.grey)),
+            const Divider(height: 40),
+            ListTile(
+              leading: const Icon(Icons.info_outline, color: Colors.red),
+              title: const Text('Store Details'),
+              trailing: const Icon(Icons.arrow_forward_ios),
+              onTap: () {},
+            ),
+            ListTile(
+              leading: const Icon(Icons.local_shipping_outlined, color: Colors.red),
+              title: const Text('Shipping Settings'),
+              trailing: const Icon(Icons.arrow_forward_ios),
+              onTap: () {},
+            ),
+            ListTile(
+              leading: const Icon(Icons.star_border, color: Colors.red),
+              title: const Text('Customer Reviews'),
+              trailing: const Icon(Icons.arrow_forward_ios),
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => const ReviewScreen()),
+                );
+              },
+            ),
+            const Divider(),
+            ListTile(
+              leading: const Icon(Icons.logout, color: Colors.red),
+              title: const Text('Logout'),
+              onTap: () {
+                Navigator.pushAndRemoveUntil(
+                  context,
+                  MaterialPageRoute(builder: (context) => const WelcomeScreen()),
+                  (Route<dynamic> route) => false,
+                );
+              },
             ),
           ],
         ),
@@ -1964,191 +2148,132 @@ class SellerAccountScreen extends StatelessWidget {
   }
 }
 
-class AddProductScreen extends StatefulWidget {
-  const AddProductScreen({super.key});
-
-  @override
-  State<AddProductScreen> createState() => _AddProductScreenState();
-}
-
-class _AddProductScreenState extends State<AddProductScreen> {
-  final _formKey = GlobalKey<FormState>();
-  String _productName = '';
-  double _price = 0.0;
-  String? _selectedCategory;
-  int _stockQty = 1;
-
-  final List<String> categories = ['Brakes', 'Engine', 'Exhaust', 'Tires', 'Lights', 'Safety'];
-
-  void _saveProduct() {
-    if (_formKey.currentState!.validate()) {
-      _formKey.currentState!.save();
-
-      final newProduct = Product(
-        id: 'P${mockProducts.length + 1}',
-        name: _productName,
-        price: _price,
-        description: 'New product added by seller.',
-        stock: _stockQty,
-        imageUrl: 'assets/new_product.png',
-        category: _selectedCategory ?? 'Uncategorized',
-      );
-
-      mockProducts.add(newProduct);
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Product published successfully!')),
-      );
-      Navigator.pop(context);
-    }
-  }
+class ReviewScreen extends StatelessWidget {
+  const ReviewScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final averageRating = mockReviews.fold(0.0, (sum, review) => sum + review.rating) /
+        mockReviews.length;
+
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Add Product', style: TextStyle(color: Colors.black)),
+        title: const Text('Customer Reviews', style: TextStyle(color: Colors.black)),
         backgroundColor: Colors.white,
         elevation: 0,
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16.0),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text('Product photos (First photo is your product thumbnail)', style: TextStyle(fontWeight: FontWeight.bold)),
-              const SizedBox(height: 10.0),
-              Container(
-                height: 120,
-                decoration: BoxDecoration(
-                  border: Border.all(color: Colors.grey.shade300, style: BorderStyle.solid),
-                  borderRadius: BorderRadius.circular(10.0),
-                ),
-                child: Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icon(Icons.cloud_upload, color: Colors.red),
-                      TextButton(
-                        onPressed: () {
-                        },
-                        child: const Text('Upload a photo', style: TextStyle(color: Colors.red)),
-                      ),
-                      const Text('PNG, JPG, and GIF files works best.', style: TextStyle(fontSize: 10, color: Colors.grey)),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 20),
-
-              TextFormField(
-                decoration: const InputDecoration(labelText: 'Product name'),
-                onSaved: (value) => _productName = value ?? '',
-                validator: (value) => value!.isEmpty ? 'Please enter a product name.' : null,
-              ),
-              const SizedBox(height: 20),
-
-              Row(
-                children: [
-                  const SizedBox(width: 80, child: Text('Price', style: TextStyle(fontSize: 16))),
-                  Expanded(
-                    child: TextFormField(
-                      initialValue: '0.00',
-                      keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(
-                        prefixText: '₱ ',
-                        border: OutlineInputBorder(),
-                        contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 10.0),
-                      ),
-                      onSaved: (value) => _price = double.tryParse(value ?? '0.0') ?? 0.0,
-                      validator: (value) => (double.tryParse(value ?? '0.0') ?? 0.0) <= 0 ? 'Price must be greater than 0.' : null,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 20),
-
-              const Text('Category', style: TextStyle(fontWeight: FontWeight.bold)),
-              const SizedBox(height: 10.0),
-              Wrap(
-                spacing: 8.0,
-                children: categories.map((category) {
-                  return ChoiceChip(
-                    label: Text(category),
-                    selected: _selectedCategory == category,
-                    selectedColor: Colors.red.shade100,
-                    onSelected: (selected) {
-                      setState(() {
-                        _selectedCategory = selected ? category : null;
-                      });
-                    },
-                  );
-                }).toList(),
-              ),
-              const SizedBox(height: 20),
-
-              TextFormField(
-                maxLines: 4,
-                decoration: const InputDecoration(
-                  labelText: 'Description',
-                  hintText: 'Brand, material, warranty...',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 20),
-
-              const Text('Available stocks', style: TextStyle(fontWeight: FontWeight.bold)),
-              const SizedBox(height: 10.0),
-              Row(
-                children: [
-                  const Text('Qty: '),
-                  Container(
-                    decoration: BoxDecoration(border: Border.all(color: Colors.grey)),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Summary Card
+            Card(
+              elevation: 2,
+              child: Padding(
+                padding: const EdgeInsets.all(16.0),
+                child: Row(
+                  children: [
+                    Column(
                       children: [
-                        IconButton(
-                          icon: const Icon(Icons.remove, size: 20),
-                          onPressed: () {
-                            setState(() {
-                              if (_stockQty > 1) _stockQty--;
-                            });
-                          },
+                        Text(averageRating.toStringAsFixed(1),
+                            style: const TextStyle(
+                                fontSize: 48, fontWeight: FontWeight.bold)),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: List.generate(5, (i) {
+                            return Icon(
+                              i < averageRating.floor()
+                                  ? Icons.star
+                                  : Icons.star_border,
+                              color: Colors.amber,
+                              size: 20,
+                            );
+                          }),
                         ),
-                        Text('$_stockQty'),
-                        IconButton(
-                          icon: const Icon(Icons.add, size: 20),
-                          onPressed: () {
-                            setState(() {
-                              _stockQty++;
-                            });
-                          },
-                        ),
+                        Text('${mockReviews.length} reviews'),
                       ],
                     ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 30),
-
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: _saveProduct,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.red,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 15),
-                  ),
-                  child: const Text('Publish Product'),
+                    const SizedBox(width: 30),
+                    Expanded(
+                      child: Column(
+                        children: ratingDistribution.keys.map((star) {
+                          final percentage = ratingDistribution[star]!;
+                          return Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 2.0),
+                            child: Row(
+                              children: [
+                                Text('$star star'),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: LinearProgressIndicator(
+                                    value: percentage,
+                                    backgroundColor: Colors.grey.shade300,
+                                    color: Colors.amber,
+                                    minHeight: 8,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Text('${(percentage * 100).toInt()}%'),
+                              ],
+                            ),
+                          );
+                        }).toList(),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ],
-          ),
+            ),
+            const Divider(height: 30),
+
+            // Individual Reviews
+            const Text('Recent Reviews',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 10),
+
+            ...mockReviews.map((review) {
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 15.0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Row(
+                          children: List.generate(5, (i) {
+                            return Icon(
+                              i < review.rating.floor()
+                                  ? Icons.star
+                                  : Icons.star_border,
+                              color: Colors.amber,
+                              size: 16,
+                            );
+                          }),
+                        ),
+                        const SizedBox(width: 10),
+                        Text(review.user,
+                            style:
+                                const TextStyle(fontWeight: FontWeight.bold)),
+                      ],
+                    ),
+                    Text(review.date,
+                        style: const TextStyle(fontSize: 12, color: Colors.grey)),
+                    const SizedBox(height: 4),
+                    Text('Product: ${review.product}'),
+                    Text('Details: ${review.size}'),
+                    const SizedBox(height: 4),
+                    Text(review.review),
+                    const Divider(),
+                  ],
+                ),
+              );
+            }),
+          ],
         ),
       ),
     );
   }
 }
+
+
